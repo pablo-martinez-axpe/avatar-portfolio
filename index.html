@@ -29,7 +29,8 @@ main{display:grid;justify-items:center;gap:18px;padding:32px 16px}
 .lid.closed{transform:none}
 .lid.opening{transition:transform 130ms ease-out}
 .fr,.airpods,.sol{opacity:0}
-.fr.on{opacity:1}
+#b1{opacity:var(--down,0)}
+.fr.on{opacity:1!important}
 .fr{transition:opacity 45ms linear}
 .boca{position:absolute;left:16.608%;top:60.526%;width:55.654%;height:25.313%;background:url(boca-sprite.webp) 0 0/100% 1600% no-repeat;opacity:0;pointer-events:none}
 .tilt{transform-origin:50% 85%}
@@ -74,7 +75,7 @@ small{color:var(--mute);font-size:13px}
 const av=document.getElementById('av'),iris=document.getElementById('iris'),mute=document.getElementById('mute');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // eye centre in layer coords (566x798): midpoint between eyes ~ (283,415)
-const EX=1.7,EY=0.55; // max shift in % of layer size
+const EX=1.7,EYD=1.5,EYU=0.9; // max shift in % of layer size
 let tx=0,ty=0,cx=0,cy=0;
 addEventListener('pointermove',e=>{
   const r=av.getBoundingClientRect();
@@ -84,7 +85,7 @@ addEventListener('pointermove',e=>{
   tx=dx/d*k;ty=dy/d*k;
 });
 addEventListener('pointerleave',()=>{tx=0;ty=0});
-const tick=()=>{const m=av.classList.contains('music'),gx=m?0:tx,gy=m?0:ty;cx+=(gx-cx)*0.18;cy+=(gy-cy)*0.18;iris.style.setProperty('--ex',(cx*EX).toFixed(3)+'%');iris.style.setProperty('--ey',(cy*EY).toFixed(3)+'%');requestAnimationFrame(tick)};
+const tick=()=>{const m=av.classList.contains('music'),gx=m?0:tx,gy=m?0:ty;cx+=(gx-cx)*0.18;cy+=(gy-cy)*0.18;iris.style.setProperty('--ex',(cx*EX).toFixed(3)+'%');iris.style.setProperty('--ey',(cy*(cy>0?EYD:EYU)).toFixed(3)+'%');const dn=Math.max(0,Math.min(1,(cy-.4)/.45))*(1-Math.min(1,Math.abs(cx))*.5);b1.style.setProperty('--down',(dn*dn*(3-2*dn)).toFixed(3));requestAnimationFrame(tick)};
 requestAnimationFrame(tick);
 // blink: open -> half -> closed -> half -> open
 const $=id=>document.getElementById(id);
