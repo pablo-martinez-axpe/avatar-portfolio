@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avatar de Pablo · demo</title>
+<meta name="claude:search" content="Demo interactiva de un avatar 3D estilizado en capas: los ojos siguen al cursor, parpadea, sonríe al pasar el ratón y al pulsarlo se pone gafas de sol y auriculares y suena música. Prueba de animación para un portfolio de diseño UX.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ececec,#17181a);--ink:light-dark(#1a1a1a,#ececec);--mute:light-dark(#6b6b6b,#9a9a9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{display:grid;justify-items:center;gap:18px;padding:32px 16px}
+.av{position:relative;width:min(300px,70vw);aspect-ratio:566/798;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:float 5s ease-in-out infinite}
+.av:focus-visible{outline:3px solid var(--ink);outline-offset:8px;border-radius:40%}
+.head{position:absolute;inset:0;transform-origin:50% 90%}
+.av.music .head{animation:bob .625s ease-in-out infinite}
+.tilt,.av img,.eyes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+.cara{filter:drop-shadow(0 18px 18px rgba(0,0,0,.18))}
+.eyes{-webkit-mask:url(ojos-mascara.webp) 0 0/100% 100%;mask:url(ojos-mascara.webp) 0 0/100% 100%}
+.iris{transform:translate(var(--ex,0%),var(--ey,0%))}
+.lidwrap{-webkit-mask:url(ojos-mascara-lid.webp) 0 0/100% 100%;mask:url(ojos-mascara-lid.webp) 0 0/100% 100%}
+.lid{transform:translateY(-7%);transition:transform 80ms ease-in}
+.lid.closed{transform:none}
+.lid.opening{transition:transform 130ms ease-out}
+.fr,.airpods,.sol{opacity:0}
+.fr.on{opacity:1}
+.fr{transition:opacity 45ms linear}
+.boca{position:absolute;left:16.608%;top:60.526%;width:55.654%;height:25.313%;background:url(boca-sprite.webp) 0 0/100% 1600% no-repeat;opacity:0;pointer-events:none}
+.tilt{transform-origin:50% 85%}
+.tilt.nod{animation:nod .7s ease-in-out}
+@keyframes nod{30%{transform:rotate(-1.5deg) translateY(1.5%)}60%{transform:rotate(.6deg) translateY(-.3%)}}
+/* off state (also the way back): sunglasses leave first, then prescription glasses come down */
+.ver{transform-origin:50% 45%;transition:transform .42s cubic-bezier(.2,1.2,.4,1) .3s,opacity .18s linear .3s}
+.sol{transform-origin:50% 45%;transform:translateY(-24%) rotate(3deg);transition:transform .32s cubic-bezier(.5,0,.9,.5),opacity .1s linear .22s}
+.airpods{transform:scale(.4);transition:opacity .15s,transform .2s}
+.ap-l,.ap-r{}
+/* on state: prescription glasses lifted off, sunglasses lowered on, earbuds pop in one by one */
+.av.music .ver{opacity:0;transform:translateY(-18%) rotate(-3deg);transition:transform .3s cubic-bezier(.5,0,.9,.5),opacity .14s linear .1s}
+.av.music .sol{opacity:1;transform:none;transition:transform .5s cubic-bezier(.2,1.2,.4,1) .3s,opacity .08s linear .3s}
+.av.music .airpods{opacity:1;transform:none;transition:opacity .15s .7s,transform .35s cubic-bezier(.3,1.6,.5,1) .7s}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes bob{50%{transform:rotate(1.4deg) translateY(3px)}}
+p{margin:0;color:var(--mute);font-size:14px;text-align:center}
+.mute{font:inherit;font-size:14px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--mute);background:none;color:var(--ink);cursor:pointer;visibility:hidden}
+.mute.show{visibility:visible}
+.mute:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+small{color:var(--mute);font-size:13px}
+</style>
+<main>
+  <button class="av" id="av" aria-pressed="false" aria-label="Avatar de Pablo. Pulsa para activar el modo música">
+    <div class="head"><div class="tilt" id="tilt">
+      <img class="cara" src="cara.webp" alt="">
+      <div class="eyes"><img class="iris" id="iris" src="iris.webp" alt=""></div>
+      <img class="fr" id="b1" src="parpados-medio.webp" alt="">
+      <img class="fr" id="b2" src="parpados.webp" alt="">
+      <div class="boca" id="boca"></div>
+      <img class="airpods" src="airpods.webp" alt="">
+      <img class="ver" src="gafas-ver.webp" alt="">
+      <img class="sol" src="gafas-sol.webp" alt="">
+    </div></div>
+  </button>
+  <p id="hint">Mueve el ratón · pásalo por encima · pulsa para poner música</p>
+  <button class="mute" id="mute" aria-pressed="false">Silenciar</button>
+  <small>Música provisional generada en el navegador, a falta de elegir una canción libre de derechos.</small>
+</main>
+<script>
+{
+const av=document.getElementById('av'),iris=document.getElementById('iris'),mute=document.getElementById('mute');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// eye centre in layer coords (566x798): midpoint between eyes ~ (283,415)
+const EX=1.7,EY=0.55; // max shift in % of layer size
+let tx=0,ty=0,cx=0,cy=0;
+addEventListener('pointermove',e=>{
+  const r=av.getBoundingClientRect();
+  const ox=r.left+r.width*0.5,oy=r.top+r.height*0.52;
+  const dx=e.clientX-ox,dy=e.clientY-oy,d=Math.hypot(dx,dy)||1;
+  const k=Math.min(1,d/(r.width*1.6));
+  tx=dx/d*k;ty=dy/d*k;
+});
+addEventListener('pointerleave',()=>{tx=0;ty=0});
+const tick=()=>{const m=av.classList.contains('music'),gx=m?0:tx,gy=m?0:ty;cx+=(gx-cx)*0.18;cy+=(gy-cy)*0.18;iris.style.setProperty('--ex',(cx*EX).toFixed(3)+'%');iris.style.setProperty('--ey',(cy*EY).toFixed(3)+'%');requestAnimationFrame(tick)};
+requestAnimationFrame(tick);
+// blink: open -> half -> closed -> half -> open
+const $=id=>document.getElementById(id);
+const b1=$('b1'),b2=$('b2');
+const seq=(steps)=>steps.reduce((t,[fn,ms])=>{setTimeout(fn,t);return t+ms},0);
+const blinkOnce=()=>seq([[()=>b1.classList.add('on'),45],[()=>{b2.classList.add('on')},75],[()=>{b2.classList.remove('on')},55],[()=>b1.classList.remove('on'),0]]);
+const doBlink=()=>{blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,320);setTimeout(doBlink,2800+Math.random()*3500)};
+if(!reduce)setTimeout(doBlink,1800);
+// smile: interpolated sprite, eased between frame 0 (neutral) and 15 (full)
+const boca=$('boca'),NF=16;let pos=0,goal=0,from=0,t0=0,dur=1,raf=0;
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+const paint=p=>{const i=Math.round(p*(NF-1));boca.style.opacity=i?1:0;boca.style.backgroundPosition='0 '+(i/(NF-1)*100)+'%'};
+const anim=now=>{const k=Math.min(1,(now-t0)/dur);pos=from+(goal-from)*ease(k);paint(pos);raf=k<1?requestAnimationFrame(anim):0};
+let delayT=0;
+const setSmile=v=>{const g=(v||av.classList.contains('music'))?1:0;if(g===goal&&(raf||delayT))return;goal=g;clearTimeout(delayT);cancelAnimationFrame(raf);raf=0;
+  if(reduce){pos=g;paint(pos);return}
+  const go=()=>{delayT=0;from=pos;t0=performance.now();dur=g?520:320;raf=requestAnimationFrame(anim)};
+  if(g&&pos===0)delayT=setTimeout(go,110);else go()};
+av.addEventListener('pointerenter',()=>setSmile(true));
+av.addEventListener('pointerleave',()=>setSmile(false));
+av.addEventListener('focus',()=>setSmile(true));
+av.addEventListener('blur',()=>setSmile(false));
+// music (placeholder synth)
+let ctx,master,timer,muted=false,step=0;
+const chords=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]];
+const hz=n=>440*2**((n-69)/12);
+function note(f,t,dur,type,g){const o=ctx.createOscillator(),v=ctx.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v).connect(master);o.start(t);o.stop(t+dur+.05)}
+function kick(t){const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);v.gain.setValueAtTime(.7,t);v.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(v).connect(master);o.start(t);o.stop(t+.3)}
+function hat(t){const b=ctx.createBuffer(1,ctx.sampleRate*.05,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),v=ctx.createGain();f.type='highpass';f.frequency.value=6000;v.gain.value=.12;s.buffer=b;s.connect(f).connect(v).connect(master);s.start(t)}
+const beat=60/96/2;
+function schedule(){const t=ctx.currentTime+.05;const bar=Math.floor(step/8)%4,s=step%8;
+  if(s===0)chords[bar].forEach(n=>note(hz(n),t,beat*8,'triangle',.06));
+  if(s===0||s===5)kick(t);
+  if(s%2===1)hat(t);
+  if(s===3||s===6)note(hz(chords[bar][2]+12),t,beat*1.5,'sine',.05);
+  step++}
+function startMusic(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();if(!master){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;master=ctx.createGain();master.gain.value=muted?0:.35;master.connect(lp).connect(ctx.destination)}step=0;timer=setInterval(schedule,beat*1000)}catch(e){}}
+function stopMusic(){clearInterval(timer)}
+av.addEventListener('click',()=>{
+  const on=av.classList.toggle('music');
+  const tl=document.getElementById('tilt');tl.classList.remove('nod');void tl.offsetWidth;if(!reduce)tl.classList.add('nod');
+  av.setAttribute('aria-pressed',on);
+  mute.classList.toggle('show',on);
+  setSmile(av.matches(':hover'));
+  on?startMusic():stopMusic();
+});
+mute.addEventListener('click',()=>{muted=!muted;mute.setAttribute('aria-pressed',muted);mute.textContent=muted?'Activar sonido':'Silenciar';if(master)master.gain.value=muted?0:.35});
+}
+</script>
+</body>
+</html>
