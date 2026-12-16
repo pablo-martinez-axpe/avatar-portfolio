@@ -31,6 +31,7 @@ main{display:grid;justify-items:center;gap:18px;padding:32px 16px}
 .fr,.airpods,.sol{opacity:0}
 .fr.on{opacity:1}
 .fr{transition:opacity 45ms linear}
+.parp{position:absolute;left:14.841%;top:45.614%;width:62.898%;height:13.534%;background:url(parpado-sprite.webp) 0 0/100% 900% no-repeat;opacity:0;pointer-events:none}
 .boca{position:absolute;left:16.608%;top:60.526%;width:55.654%;height:25.313%;background:url(boca-sprite.webp) 0 0/100% 1600% no-repeat;opacity:0;pointer-events:none}
 .tilt{transform-origin:50% 85%}
 .tilt.nod{animation:nod .7s ease-in-out}
@@ -57,8 +58,7 @@ small{color:var(--mute);font-size:13px}
     <div class="head"><div class="tilt" id="tilt">
       <img class="cara" src="cara.webp" alt="">
       <div class="eyes"><img class="iris" id="iris" src="iris.webp" alt=""></div>
-      <img class="fr" id="b1" src="parpados-medio.webp" alt="">
-      <img class="fr" id="b2" src="parpados.webp" alt="">
+      <div class="parp" id="parp"></div>
       <div class="boca" id="boca"></div>
       <img class="airpods" src="airpods.webp" alt="">
       <img class="ver" src="gafas-ver.webp" alt="">
@@ -88,9 +88,14 @@ const tick=()=>{const m=av.classList.contains('music'),gx=m?0:tx,gy=m?0:ty;cx+=(
 requestAnimationFrame(tick);
 // blink: open -> half -> closed -> half -> open
 const $=id=>document.getElementById(id);
-const b1=$('b1'),b2=$('b2');
+
 const seq=(steps)=>steps.reduce((t,[fn,ms])=>{setTimeout(fn,t);return t+ms},0);
-const blinkOnce=()=>seq([[()=>b1.classList.add('on'),45],[()=>{b2.classList.add('on')},75],[()=>{b2.classList.remove('on')},55],[()=>b1.classList.remove('on'),0]]);
+const parp=$('parp'),PN=9;
+const pset=p=>{const i=Math.round(p*(PN-1));parp.style.opacity=i?1:0;parp.style.backgroundPosition='0 '+(i/(PN-1)*100)+'%'};
+let blinking=false;window.pset=pset;
+const blinkOnce=()=>{if(blinking)return;blinking=true;const T1=85,TH=35,T2=115,t0=performance.now();
+ const st=now=>{const t=now-t0;let p;if(t<T1)p=t/T1;else if(t<T1+TH)p=1;else if(t<T1+TH+T2){const u=(t-T1-TH)/T2;p=1-u*u*(3-2*u)}else{pset(0);blinking=false;return}
+ pset(Math.min(1,p));requestAnimationFrame(st)};requestAnimationFrame(st)};
 const doBlink=()=>{blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,320);setTimeout(doBlink,2800+Math.random()*3500)};
 if(!reduce)setTimeout(doBlink,1800);
 // smile: interpolated sprite, eased between frame 0 (neutral) and 15 (full)
