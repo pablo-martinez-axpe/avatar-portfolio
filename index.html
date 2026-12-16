@@ -74,7 +74,7 @@ small{color:var(--mute);font-size:13px}
 const av=document.getElementById('av'),iris=document.getElementById('iris'),mute=document.getElementById('mute');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // eye centre in layer coords (566x798): midpoint between eyes ~ (283,415)
-const EX=1.7,EYD=1.5,EYU=0.9; // max shift in % of layer size
+const EX=1.7,EYD=0.8,EYU=0.9; // max shift in % of layer size
 let tx=0,ty=0,cx=0,cy=0;
 addEventListener('pointermove',e=>{
   const r=av.getBoundingClientRect();
