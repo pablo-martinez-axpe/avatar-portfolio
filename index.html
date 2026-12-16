@@ -97,7 +97,7 @@ const blinkOnce=()=>{if(blinking)return;blinking=true;const T1=85,TH=35,T2=115,t
  const st=now=>{const t=now-t0;let p;if(t<T1)p=t/T1;else if(t<T1+TH)p=1;else if(t<T1+TH+T2){const u=(t-T1-TH)/T2;p=1-u*u*(3-2*u)}else{pset(0);blinking=false;return}
  pset(Math.min(1,p));requestAnimationFrame(st)};requestAnimationFrame(st)};
 const doBlink=()=>{blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,320);setTimeout(doBlink,2800+Math.random()*3500)};
-if(!reduce)setTimeout(doBlink,1800);
+if(!reduce&&!location.search.includes('noblink'))setTimeout(doBlink,1800);
 // smile: interpolated sprite, eased between frame 0 (neutral) and 15 (full)
 const boca=$('boca'),NF=16;let pos=0,goal=0,from=0,t0=0,dur=1,raf=0;
 const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
