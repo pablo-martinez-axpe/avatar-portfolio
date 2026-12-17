@@ -86,17 +86,23 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // eye centre in layer coords (566x798): midpoint between eyes ~ (283,415)
 const EX=1.7,EYD=0.8,EYU=0.9; // max shift in % of layer size
 let tx=0,ty=0,cx=0,cy=0,near=false;
+let lastMove=-1e9,holdUntil=0,nextIdle=0;
+const aim=(x,y)=>{const r=av.getBoundingClientRect();const ox=r.left+r.width*0.5,oy=r.top+r.height*0.52;
+  const dx=x-ox,dy=y-oy,d=Math.hypot(dx,dy)||1,k=Math.min(1,d/(r.width*1.6));tx=dx/d*k;ty=dy/d*k;return {d,r}};
 addEventListener('pointermove',e=>{
-  const r=av.getBoundingClientRect();
-  const ox=r.left+r.width*0.5,oy=r.top+r.height*0.52;
-  const dx=e.clientX-ox,dy=e.clientY-oy,d=Math.hypot(dx,dy)||1;
-  const k=Math.min(1,d/(r.width*1.6));
-  tx=dx/d*k;ty=dy/d*k;
-  const n=e.pointerType==='mouse'&&d<r.width*0.95;if(n!==near){near=n;setSmile(near)}
+  if(e.pointerType==='mouse'||e.buttons){lastMove=performance.now();const {d,r}=aim(e.clientX,e.clientY);
+    const n=e.pointerType==='mouse'&&d<r.width*0.95;if(n!==near){near=n;setSmile(near)}}
 });
+// mirar donde tocas (móvil/tablet): los ojos van al punto un momento
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;aim(e.clientX,e.clientY);lastMove=performance.now();holdUntil=lastMove+1600});
 addEventListener('pointerleave',()=>{tx=0;ty=0;if(near){near=false;setSmile(false)}});
+// mirada viva: si nadie mueve el cursor, mira a otro sitio de vez en cuando
+setInterval(()=>{const now=performance.now();if(reduce||now-lastMove<2500||now<holdUntil||now<nextIdle)return;
+  if(Math.random()<.35){tx=0;ty=0}else{const a=Math.random()*Math.PI*2,m=.35+Math.random()*.55;tx=Math.cos(a)*m;ty=Math.sin(a)*m*.7}
+  nextIdle=now+1200+Math.random()*2600},200);
 const tick=()=>{const m=av.classList.contains('music'),gx=m?0:tx,gy=m?0:ty;cx+=(gx-cx)*0.18;cy+=(gy-cy)*0.18;iris.style.setProperty('--ex',(cx*EX).toFixed(3)+'%');iris.style.setProperty('--ey',(cy*(cy>0?EYD:EYU)).toFixed(3)+'%');requestAnimationFrame(tick)};
 requestAnimationFrame(tick);
+
 // blink: open -> half -> closed -> half -> open
 const $=id=>document.getElementById(id);
 
