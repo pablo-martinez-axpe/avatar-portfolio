@@ -41,6 +41,8 @@ main{display:grid;justify-items:center;gap:18px;padding:32px 16px}
 .fr.on{opacity:1}
 .fr{transition:opacity 45ms linear}
 .parp{position:absolute;left:14.841%;top:45.614%;width:62.898%;height:13.534%;background:url(parpado-sprite.webp) 0 0/100% 900% no-repeat;opacity:0;pointer-events:none}
+.habla{position:absolute;left:27.208%;top:69.173%;width:46.82%;height:20.05%;background:url(habla-sprite.webp) 0 0/100% 400% no-repeat;opacity:0;pointer-events:none}
+.dice{font:500 18px/1.4 system-ui,sans-serif;color:var(--ink);text-align:center;max-width:36ch;min-height:3em;margin:0 auto}
 .boca{position:absolute;left:16.608%;top:60.526%;width:55.654%;height:25.313%;background:url(boca-sprite.webp) 0 0/100% 1600% no-repeat;opacity:0;pointer-events:none}
 .tilt{transform-origin:50% 85%}
 .tilt.nod{animation:nod .7s ease-in-out}
@@ -70,6 +72,7 @@ small{color:var(--mute);font-size:13px}
       <div class="eyes"><img class="iris" id="iris" src="iris.webp" alt=""></div>
       <div class="parp" id="parp"></div>
       <div class="boca" id="boca"></div>
+      <div class="habla" id="habla"></div>
       <img class="airpods" src="airpods.webp" alt="">
       <img class="ver" src="gafas-ver.webp" alt="">
       <img class="sol" src="gafas-sol.webp" alt="">
@@ -134,6 +137,21 @@ const setSmile=v=>{const g=av.classList.contains('music')?1:(v?1/3:0);if(g===goa
   if(g&&pos===0)delayT=setTimeout(go,110);else go()};
 av.addEventListener('focus',()=>setSmile(true));
 av.addEventListener('blur',()=>setSmile(false));
+
+// Habla: la boca se mueve por sílabas mientras se escribe un texto (0 cerrada, 1 entreabierta, 2 «o», 3 «a»).
+// Otros scripts llaman a window.avatarHabla(letra) con cada letra. Prueba: añade ?habla a la dirección.
+const hab=$('habla'),HN=4;let hTimer=0,hFase=0,hVoc=1,hCons=1,hUlt=0,hPausa=0;
+const hPinta=i=>{hab.style.opacity=i?1:0;hab.style.backgroundPosition='0 '+(i/(HN-1)*100)+'%';boca.style.visibility=i?'hidden':''};
+const hTick=()=>{const now=performance.now();if(now-hUlt>220&&now>hPausa){hPinta(0);clearInterval(hTimer);hTimer=0;return}
+  if(now<hPausa){hPinta(0);return}hFase=1-hFase;hPinta(hFase?hVoc:hCons)};
+window.avatarHabla=ch=>{if(reduce||av.classList.contains('music')||ch==null){hPinta(0);return}
+  const now=performance.now(),c=String(ch).toLowerCase();
+  if(/[.!?…]/.test(c)){hPausa=now+420;return}if(/[,;:·—–-]/.test(c)){hPausa=now+220;return}if(c===' ')return;
+  hUlt=now;if(/[aá]/.test(c))hVoc=3;else if(/[oóuúü]/.test(c))hVoc=2;else if(/[eéiíy]/.test(c))hVoc=1;else hCons=(/[mbp]/.test(c)||Math.random()<.3)?0:1;
+  if(!hTimer){hFase=0;hTick();hTimer=setInterval(hTick,95)}};
+if(location.search.includes('habla')){const p=document.createElement('p');p.className='dice';p.setAttribute('aria-live','off');document.querySelector('main').appendChild(p);
+  const T='Diseño sabiendo cómo se construye. Vengo de programar formularios, listados y permisos.';let i=0;
+  const paso=()=>{i++;p.textContent=T.slice(0,i);window.avatarHabla(T[i-1]);if(i<T.length)setTimeout(paso,/[.,]/.test(T[i-1])?260:(T[i-1]===' '?55:32));else setTimeout(()=>{i=0;paso()},2500)};setTimeout(paso,1500)}
 // music (placeholder synth)
 let ctx,master,timer,muted=false,step=0;
 const chords=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]];
@@ -151,7 +169,7 @@ function schedule(){const t=ctx.currentTime+.05;const bar=Math.floor(step/8)%4,s
 function startMusic(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();if(!master){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;master=ctx.createGain();master.gain.value=muted?0:.35;master.connect(lp).connect(ctx.destination)}step=0;timer=setInterval(schedule,beat*1000)}catch(e){}}
 function stopMusic(){clearInterval(timer)}
 av.addEventListener('click',()=>{
-  const on=av.classList.toggle('music');
+  const on=av.classList.toggle('music');if(on)window.avatarHabla(null);
   const tl=document.getElementById('tilt');tl.classList.remove('nod');void tl.offsetWidth;if(!reduce)tl.classList.add('nod');
   av.setAttribute('aria-pressed',on);
   mute.classList.toggle('show',on);
