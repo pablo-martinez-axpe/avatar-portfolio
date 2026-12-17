@@ -15,7 +15,7 @@ body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1
 .stage{position:relative;display:grid;justify-items:center}
 .bubble{position:absolute;left:62%;top:-2%;z-index:5;background:#fff;color:#1c1c1a;font:600 15px/1 system-ui,-apple-system,sans-serif;padding:10px 14px;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.12);white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(6px) scale(.9);transition:opacity .3s,transform .4s cubic-bezier(.3,1.6,.5,1)}
 .bubble::after{content:"";position:absolute;left:18px;bottom:-7px;width:14px;height:14px;background:#fff;transform:rotate(45deg);border-radius:2px}
-.bubble.show{opacity:1;transform:none;animation:bub 2.4s ease-in-out .5s infinite}
+.bubble.show{opacity:1;transform:none;pointer-events:auto;cursor:pointer;animation:bub 2.4s ease-in-out .5s infinite}
 @keyframes bub{50%{transform:translateY(-4px)}}
 .tilt.hop{animation:hop .5s cubic-bezier(.3,1.5,.5,1)}
 @keyframes hop{35%{transform:translateY(-3%) rotate(-1deg)}70%{transform:translateY(.5%)}}
@@ -151,6 +151,7 @@ const pista=(new URLSearchParams(location.search).get('pista')||'bocadillo').toL
 const bubble=$('bubble');let tocado=false;
 const marcar=()=>{tocado=true;bubble.classList.remove('show');clearTimeout(demoT)};
 av.addEventListener('click',marcar);
+bubble.addEventListener('click',()=>av.click());
 let demoT=0;
 if(pista==='bocadillo'){setTimeout(()=>{if(!tocado)bubble.classList.add('show')},1500)}
 if(pista==='demo'&&!reduce){const demo=()=>{if(tocado)return;av.classList.add('music');setSmile(false);
